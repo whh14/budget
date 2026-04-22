@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0f0d">
+<title>Budget</title>
+<link rel="manifest" href="data:application/json;charset=utf-8,%7B%22name%22%3A%22Budget%20Tracker%22%2C%22short_name%22%3A%22Budget%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230d0f14%22%2C%22theme_color%22%3A%22%230d0f14%22%2C%22description%22%3A%22Simple%20fortnightly%20budget%20tracker%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%2527http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%2527%2520viewBox%3D%25270%25200%2520100%2520100%2527%253E%253Crect%2520width%3D%2527100%2527%2520height%3D%2527100%2527%2520rx%3D%252722%2527%2520fill%3D%2527%25230d0f14%2527%2F%253E%253Ctext%2520y%3D%2527.9em%2527%2520font-size%3D%252772%2527%2520x%3D%252714%2527%253E%25F0%259F%2592%25B0%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22any%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161923;
+    --surface2: #1e2433;
+    --border: #2a3146;
+    --text: #e8ecf5;
+    --muted: #6b7694;
+    --t1: #00e5a0;
+    --t1-dim: rgba(0,229,160,0.10);
+    --t2: #ffd166;
+    --t2-dim: rgba(255,209,102,0.10);
+    --over: #ff6b6b;
+    --over-dim: rgba(255,107,107,0.10);
+    --radius: 16px;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100dvh; padding-bottom: 84px; }
+
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 20px 20px 0; }
+  .topbar-title { font-size: 13px; color: var(--muted); font-family: var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+  .topbar-date { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+
+  .hero { margin: 16px 16px 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; position: relative; overflow: hidden; }
+  .hero::before { content: ''; position: absolute; top: -60px; right: -60px; width: 220px; height: 220px; background: radial-gradient(circle, var(--glow, rgba(0,229,160,0.07)) 0%, transparent 70%); pointer-events: none; }
+  .hero-label { font-size: 11px; color: var(--muted); font-family: var(--mono); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  .hero-amount { font-size: 52px; font-weight: 800; line-height: 1; letter-spacing: -2px; margin-bottom: 4px; transition: color 0.4s; }
+  .hero-sub { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+  .hero-sub span { color: var(--text); font-weight: 600; }
+
+  .tier-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); font-family: var(--mono); margin-bottom: 7px; }
+  .tier-track { height: 12px; border-radius: 99px; background: var(--surface2); position: relative; overflow: visible; margin-bottom: 6px; }
+  .tier-fill { height: 100%; border-radius: 99px; position: absolute; left: 0; top: 0; transition: width 0.6s cubic-bezier(.4,0,.2,1), background 0.4s; max-width: 100%; }
+  .tier-divider { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 99px; background: var(--border); }
+  .tier-divider-label { position: absolute; top: -19px; font-size: 9px; font-family: var(--mono); color: var(--t1); white-space: nowrap; transform: translateX(-50%); }
+  .tier-foot { display: flex; justify-content: space-between; font-size: 10px; font-family: var(--mono); }
+
+  .zone-badge { display: inline-flex; align-items: center; gap: 7px; border-radius: 99px; padding: 7px 16px; font-size: 12px; font-weight: 700; font-family: var(--mono); letter-spacing: 0.04em; margin-top: 14px; border: 1px solid currentColor; }
+  .zone-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+  .hero-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); }
+  .stat-label { font-size: 10px; color: var(--muted); font-family: var(--mono); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 4px; }
+  .stat-val { font-size: 17px; font-weight: 700; }
+
+  .card { margin: 12px 16px 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .card-title { font-size: 11px; color: var(--muted); font-family: var(--mono); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 14px; }
+
+  .tier-explainer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .tier-box { border-radius: 12px; padding: 14px; border: 1px solid; }
+  .tier-box-label { font-size: 10px; font-family: var(--mono); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; opacity: 0.7; }
+  .tier-box-amount { font-size: 22px; font-weight: 800; font-family: var(--mono); }
+  .tier-box-sub { font-size: 10px; margin-top: 3px; opacity: 0.6; }
+  .tier-box.t1 { background: var(--t1-dim); border-color: var(--t1); color: var(--t1); }
+  .tier-box.t2 { background: var(--t2-dim); border-color: var(--t2); color: var(--t2); }
+
+  .imp-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .imp-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .imp-icon { font-size: 20px; flex-shrink: 0; width: 32px; text-align: center; margin-top: 2px; }
+  .imp-label { font-size: 12px; color: var(--muted); line-height: 1.3; margin-bottom: 3px; }
+  .imp-value { font-size: 16px; font-weight: 700; font-family: var(--mono); }
+  .imp-badge { display: inline-block; font-size: 10px; font-family: var(--mono); padding: 2px 8px; border-radius: 99px; margin-left: 6px; vertical-align: middle; font-weight: 600; }
+
+  .sim-input-wrap { position: relative; margin: 10px 0; }
+  .sim-input-wrap span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 22px; font-weight: 700; color: var(--t1); font-family: var(--mono); }
+  .sim-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px 14px 36px; font-size: 28px; font-weight: 700; color: var(--text); font-family: var(--mono); outline: none; transition: border-color 0.2s; }
+  .sim-input:focus { border-color: var(--t1); }
+  .sim-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sim-cell { background: var(--surface2); border-radius: 12px; padding: 13px; border: 1px solid var(--border); }
+  .sim-cell-label { font-size: 10px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 5px; }
+  .sim-cell-val { font-size: 18px; font-weight: 700; font-family: var(--mono); }
+  .zone-result { border-radius: 12px; padding: 16px; margin-top: 10px; border: 1px solid; display: none; animation: fadeIn 0.2s ease; }
+
+  .sim-tabs { display: flex; gap: 0; margin-bottom: 16px; background: var(--surface2); border-radius: 10px; padding: 3px; }
+  .sim-tab { flex: 1; padding: 8px; text-align: center; font-size: 12px; font-weight: 700; font-family: var(--mono); color: var(--muted); border-radius: 8px; cursor: pointer; transition: all 0.2s; border: none; background: none; }
+  .sim-tab.active { background: var(--surface); color: var(--t1); box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+
+  .wk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .wk-cell { background: var(--surface2); border-radius: 12px; padding: 13px; border: 1px solid var(--border); }
+  .wk-cell-label { font-size: 10px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 5px; }
+  .wk-cell-val { font-size: 18px; font-weight: 700; font-family: var(--mono); }
+  .wk-cell-sub { font-size: 10px; color: var(--muted); margin-top: 3px; font-family: var(--mono); }
+  .wk-verdict { border-radius: 12px; padding: 14px; margin-top: 10px; border: 1px solid; display: none; }
+  .wk-verdict.show { display: block; animation: fadeIn 0.2s ease; }
+  .wk-verdict-title { font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+  .wk-verdict-body { font-size: 12px; line-height: 1.6; opacity: 0.85; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+  @keyframes slideIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+  .zone-result.show { display: block; }
+  .zone-result-title { font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+  .zone-result-body { font-size: 12px; opacity: 0.8; line-height: 1.5; }
+
+  .add-row { display: flex; gap: 8px; margin-top: 10px; }
+  .add-input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; color: var(--text); font-family: var(--sans); font-size: 14px; outline: none; transition: border-color 0.2s; }
+  .add-input:focus { border-color: var(--t1); }
+  .add-input::placeholder { color: var(--muted); }
+  select.add-input { cursor: pointer; background-color: var(--surface2); }
+  .btn-add { background: var(--t1); color: #0d0f14; border: none; border-radius: 10px; padding: 12px 18px; font-family: var(--sans); font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .btn-add:active { opacity: 0.8; }
+
+  /* Quick add */
+  .quick-add-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .quick-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 8px; text-align: center; cursor: pointer; transition: all 0.15s; }
+  .quick-btn:active { transform: scale(0.96); border-color: var(--t1); }
+  .quick-btn-icon { font-size: 20px; margin-bottom: 4px; }
+  .quick-btn-label { font-size: 10px; color: var(--muted); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .quick-btn-amt { font-size: 13px; font-weight: 700; font-family: var(--mono); color: var(--t1); }
+  .quick-btn.empty { border-style: dashed; opacity: 0.5; }
+
+  .exp-item { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); animation: slideIn 0.22s ease; }
+  .exp-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .exp-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; background: var(--surface2); }
+  .exp-info { flex: 1; min-width: 0; }
+  .exp-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .exp-meta { font-size: 10px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+  .exp-amount { font-size: 15px; font-weight: 700; font-family: var(--mono); color: var(--over); }
+  .exp-del { background: none; border: none; color: var(--muted); font-size: 15px; cursor: pointer; padding: 4px; border-radius: 6px; }
+
+  .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-label { font-size: 13px; }
+  .settings-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .settings-input { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text); font-family: var(--mono); font-size: 14px; font-weight: 600; width: 130px; text-align: right; outline: none; }
+  .settings-input:focus { border-color: var(--t1); }
+
+  /* History */
+  .hist-item { background: var(--surface2); border-radius: 12px; padding: 14px; margin-bottom: 10px; border: 1px solid var(--border); }
+  .hist-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .hist-dates { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .hist-saving { font-size: 18px; font-weight: 800; font-family: var(--mono); }
+  .hist-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .hist-cell { text-align: center; }
+  .hist-cell-label { font-size: 9px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 3px; }
+  .hist-cell-val { font-size: 13px; font-weight: 700; font-family: var(--mono); }
+
+  /* Rollover modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 200; display: flex; align-items: flex-end; animation: fadeIn 0.2s ease; }
+  .modal-overlay.hidden { display: none; }
+  .modal { background: var(--surface); border-radius: 24px 24px 0 0; padding: 28px 20px max(28px, env(safe-area-inset-bottom)); width: 100%; border-top: 1px solid var(--border); }
+  .modal-title { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+  .modal-sub { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 20px; }
+  .modal-summary { background: var(--surface2); border-radius: 12px; padding: 14px; margin-bottom: 20px; border: 1px solid var(--border); }
+  .modal-summary-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; }
+  .modal-summary-label { color: var(--muted); }
+  .modal-summary-val { font-weight: 700; font-family: var(--mono); }
+  .modal-btn { width: 100%; padding: 16px; border-radius: 14px; font-family: var(--sans); font-size: 15px; font-weight: 700; cursor: pointer; border: none; margin-bottom: 10px; }
+  .modal-btn-primary { background: var(--t1); color: #0d0f14; }
+  .modal-btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .modal-btn:active { opacity: 0.8; }
+
+  /* Quick shortcut editor modal */
+  .shortcut-edit { background: var(--surface); border-radius: 24px 24px 0 0; padding: 28px 20px max(28px, env(safe-area-inset-bottom)); width: 100%; border-top: 1px solid var(--border); }
+  .shortcut-edit-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+
+  .empty { text-align: center; padding: 28px 0; color: var(--muted); font-size: 13px; }
+  .empty-icon { font-size: 32px; margin-bottom: 8px; }
+
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); display: flex; padding: 10px 0 max(10px, env(safe-area-inset-bottom)); z-index: 100; backdrop-filter: blur(20px); }
+  .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; padding: 4px 0; }
+  .nav-icon { font-size: 22px; }
+  .nav-label { font-size: 10px; color: var(--muted); font-family: var(--mono); letter-spacing: 0.04em; }
+  .nav-item.active .nav-label { color: var(--t1); }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn-outline { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 11px; font-family: var(--sans); font-size: 13px; font-weight: 700; color: var(--text); cursor: pointer; text-align: center; }
+  .btn-outline:active { border-color: var(--t1); }
+  .btn-outline.green { border-color: var(--t1); color: var(--t1); }
+
+  .install-steps { background: var(--surface2); border-radius: 12px; padding: 14px; border: 1px solid var(--border); margin-top: 10px; font-size: 12px; color: var(--muted); line-height: 2; }
+  .install-steps strong { color: var(--text); }
+
+  /* stale banner */
+  .stale-banner { margin: 12px 16px 0; background: var(--t2-dim); border: 1px solid var(--t2); border-radius: var(--radius); padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+  .stale-banner.hidden { display: none; }
+  .stale-banner-text { flex: 1; font-size: 12px; color: var(--t2); line-height: 1.5; }
+  .stale-banner-btn { background: var(--t2); color: #0d0f14; border: none; border-radius: 8px; padding: 8px 12px; font-family: var(--sans); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<!-- ROLLOVER MODAL -->
+<div class="modal-overlay hidden" id="rollover-modal">
+  <div class="modal">
+    <div class="modal-title">📅 New fortnight?</div>
+    <div class="modal-sub" id="rollover-sub">Your last fortnight has ended. Save your data before starting fresh.</div>
+    <div class="modal-summary" id="rollover-summary"></div>
+    <button class="modal-btn modal-btn-primary" onclick="doExportAndRollover()">💾 Export & Start New Fortnight</button>
+    <button class="modal-btn modal-btn-secondary" onclick="doRolloverOnly()">Start New Fortnight (no export)</button>
+    <button class="modal-btn modal-btn-secondary" onclick="closeRolloverModal()">Not yet</button>
+  </div>
+</div>
+
+<!-- SHORTCUT EDIT MODAL -->
+<div class="modal-overlay hidden" id="shortcut-modal">
+  <div class="modal shortcut-edit">
+    <div class="shortcut-edit-title" id="sc-modal-title">Edit Shortcut</div>
+    <input class="add-input" type="text" id="sc-label" placeholder="Label (e.g. Coffee)" style="width:100%;margin-bottom:10px">
+    <div class="add-row" style="margin-top:0">
+      <select class="add-input" id="sc-cat">
+        <option value="">Category</option>
+        <option>🍜 Food &amp; Dining</option>
+        <option>🚌 Transport</option>
+        <option>🛒 Groceries</option>
+        <option>🎬 Entertainment</option>
+        <option>💊 Health</option>
+        <option>💡 Utilities</option>
+        <option>🛍️ Shopping</option>
+        <option>🚨 Emergency</option>
+        <option>📦 Other</option>
+      </select>
+    </div>
+    <div class="add-row">
+      <input class="add-input" type="number" id="sc-amt" placeholder="Amount $" min="0" step="0.01">
+    </div>
+    <div class="btn-row" style="margin-top:14px">
+      <button class="modal-btn modal-btn-primary" style="margin:0;flex:1" onclick="saveShortcut()">Save</button>
+      <button class="modal-btn modal-btn-secondary" style="margin:0;flex:1" onclick="closeShortcutModal()">Cancel</button>
+    </div>
+    <button class="modal-btn modal-btn-secondary" style="margin-top:8px;color:var(--over);border-color:var(--over)" onclick="clearShortcut()">Remove shortcut</button>
+  </div>
+</div>
+
+<!-- EDIT EXPENSE MODAL -->
+<div class="modal-overlay hidden" id="edit-exp-modal">
+  <div class="modal shortcut-edit">
+    <div class="shortcut-edit-title">Edit Expense</div>
+    <div class="add-row" style="margin-top:0"><input class="add-input" type="text" id="edit-exp-desc" placeholder="Description (optional)" style="width:100%"></div>
+    <div class="add-row">
+      <select class="add-input" id="edit-exp-cat">
+        <option value="">Category</option>
+        <option>🍜 Food &amp; Dining</option>
+        <option>🚌 Transport</option>
+        <option>🛒 Groceries</option>
+        <option>🎬 Entertainment</option>
+        <option>💊 Health</option>
+        <option>💡 Utilities</option>
+        <option>🛍️ Shopping</option>
+        <option>🚨 Emergency</option>
+        <option>📦 Other</option>
+      </select>
+    </div>
+    <div class="add-row">
+      <input class="add-input" type="number" id="edit-exp-amt" placeholder="Amount $" min="0" step="0.01">
+    </div>
+    <div class="add-row">
+      <input class="add-input" type="text" id="edit-exp-ref" placeholder="Receipt ref / note (optional)" style="width:100%">
+    </div>
+    <div class="btn-row" style="margin-top:14px">
+      <button class="modal-btn modal-btn-primary" style="margin:0;flex:1" onclick="saveEditExp()">Save</button>
+      <button class="modal-btn modal-btn-secondary" style="margin:0;flex:1" onclick="closeEditExpModal()">Cancel</button>
+    </div>
+    <button class="modal-btn modal-btn-secondary" style="margin-top:8px;color:var(--over);border-color:var(--over)" onclick="deleteEditExp()">Delete expense</button>
+  </div>
+</div>
+
+<!-- TODAY -->
+<div class="page active" id="page-today">
+  <div class="topbar">
+    <div class="topbar-title">Budget</div>
+    <div class="topbar-date" id="today-date"></div>
+  </div>
+
+  <div class="stale-banner hidden" id="stale-banner">
+    <div class="stale-banner-text" id="stale-banner-text">Your fortnight may have ended.</div>
+    <button class="stale-banner-btn" onclick="showRolloverModal()">Review →</button>
+  </div>
+
+  <div class="stale-banner hidden" id="export-banner" style="border-color:var(--t2);background:var(--t2-dim)">
+    <div class="stale-banner-text" style="color:var(--t2)">📤 Fortnight data not yet shared — tap to send backup</div>
+    <button class="stale-banner-btn" style="background:var(--t2)" onclick="exportData()">Share</button>
+  </div>
+
+  <div class="hero" id="hero-card">
+    <div class="hero-label">Available to spend today</div>
+    <div class="hero-amount" id="hero-amount">$0</div>
+    <div class="hero-sub">of <span id="daily-display">$0</span> daily allowance</div>
+
+    <div class="tier-labels">
+      <span>Fortnight spend</span>
+      <span id="tier-pct-label">0%</span>
+    </div>
+    <div class="tier-track" id="tier-track">
+      <div class="tier-fill" id="tier-fill"></div>
+      <div class="tier-divider" id="tier-divider">
+        <div class="tier-divider-label">Target</div>
+      </div>
+    </div>
+    <div class="tier-foot">
+      <span style="color:var(--muted)">$0</span>
+      <span id="t1-foot" style="color:var(--t1)"></span>
+      <span id="t2-foot" style="color:var(--t2)"></span>
+    </div>
+
+    <div id="zone-badge-wrap"></div>
+
+    <div class="hero-stats">
+      <div>
+        <div class="stat-label">Today spent</div>
+        <div class="stat-val" id="stat-today" style="color:var(--over)">$0</div>
+      </div>
+      <div>
+        <div class="stat-label">Days left</div>
+        <div class="stat-val" id="stat-days">—</div>
+      </div>
+      <div>
+        <div class="stat-label">FN left</div>
+        <div class="stat-val" id="stat-remaining">$0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Your two tiers</div>
+    <div class="tier-explainer">
+      <div class="tier-box t1">
+        <div class="tier-box-label">🎯 Target</div>
+        <div class="tier-box-amount" id="t1-box-left">$0</div>
+        <div class="tier-box-sub">remaining in savings goal</div>
+      </div>
+      <div class="tier-box t2">
+        <div class="tier-box-label">🛡 Buffer</div>
+        <div class="tier-box-amount" id="t2-box-left">$0</div>
+        <div class="tier-box-sub">safety net remaining</div>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);line-height:1.6">
+      <span style="color:var(--t1)">🎯 Green</span> = saving &nbsp;·&nbsp; <span style="color:var(--t2)">🟡 Yellow</span> = in buffer &nbsp;·&nbsp; Committed: <span id="committed-display" style="color:var(--text);font-family:var(--mono);font-weight:700">$0</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">If you use today's full allowance…</div>
+    <div class="imp-row">
+      <div class="imp-icon">📅</div>
+      <div>
+        <div class="imp-label">New daily allowance from tomorrow</div>
+        <div class="imp-value" id="imp-daily-after">—</div>
+      </div>
+    </div>
+    <div class="imp-row">
+      <div class="imp-icon">🎯</div>
+      <div>
+        <div class="imp-label">T1 target remaining after today</div>
+        <div class="imp-value" id="imp-t1-after">—</div>
+      </div>
+    </div>
+    <div class="imp-row">
+      <div class="imp-icon">🛡</div>
+      <div>
+        <div class="imp-label">T2 hard limit remaining after today</div>
+        <div class="imp-value" id="imp-t2-after">—</div>
+      </div>
+    </div>
+    <div class="imp-row">
+      <div class="imp-icon">🔮</div>
+      <div>
+        <div class="imp-label">Projected total saving (vs hard limit)</div>
+        <div class="imp-value" id="imp-projection">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Spend simulator</div>
+    <div class="sim-tabs">
+      <button class="sim-tab active" onclick="switchSimTab('today',this)">📅 Today</button>
+      <button class="sim-tab" onclick="switchSimTab('weekend',this)">🛒 Weekend</button>
+    </div>
+    <div id="sim-panel-today">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:8px">How much are you thinking of spending?</div>
+      <div class="sim-input-wrap">
+        <span>$</span>
+        <input class="sim-input" type="number" id="sim-amount" placeholder="0.00" min="0" step="0.01">
+      </div>
+      <div class="sim-grid">
+        <div class="sim-cell"><div class="sim-cell-label">Left today</div><div class="sim-cell-val" id="sim-left-today">—</div></div>
+        <div class="sim-cell"><div class="sim-cell-label">Daily from tomorrow</div><div class="sim-cell-val" id="sim-daily-after">—</div></div>
+        <div class="sim-cell"><div class="sim-cell-label">Target left</div><div class="sim-cell-val" id="sim-t1-left">—</div></div>
+        <div class="sim-cell"><div class="sim-cell-label">Buffer left</div><div class="sim-cell-val" id="sim-t2-left">—</div></div>
+      </div>
+      <div class="zone-result" id="sim-zone-result">
+        <div class="zone-result-title" id="sim-zone-title"></div>
+        <div class="zone-result-body" id="sim-zone-body"></div>
+      </div>
+    </div>
+    <div id="sim-panel-weekend" style="display:none">
+      <div id="wk-calendar" style="margin-bottom:14px"></div>
+      <div style="font-size:12px;font-weight:700;color:var(--t1);margin-bottom:6px;font-family:var(--mono)" id="wk-w1-label">WEEKEND 1 BUDGET</div>
+      <div class="sim-input-wrap">
+        <span>$</span>
+        <input class="sim-input" type="number" id="wk-w1" placeholder="0.00" min="0" step="0.01">
+      </div>
+      <div style="font-size:12px;font-weight:700;color:var(--t2);margin-bottom:6px;margin-top:12px;font-family:var(--mono)" id="wk-w2-label">WEEKEND 2 BUDGET</div>
+      <div class="sim-input-wrap">
+        <span>$</span>
+        <input class="sim-input" type="number" id="wk-w2" placeholder="0.00" min="0" step="0.01" style="border-color:var(--t2)">
+      </div>
+      <div id="wk-breakdown" style="margin-top:14px"></div>
+      <div class="wk-verdict" id="wk-verdict">
+        <div class="wk-verdict-title" id="wk-verdict-title"></div>
+        <div class="wk-verdict-body" id="wk-verdict-body"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOG -->
+<div class="page" id="page-log">
+  <div class="topbar">
+    <div class="topbar-title">Log Expense</div>
+    <div class="topbar-date" id="log-date"></div>
+  </div>
+
+  <!-- Quick add -->
+  <div class="card">
+    <div class="card-title">Quick add</div>
+    <div class="quick-add-grid" id="quick-add-grid"></div>
+    <div style="font-size:11px;color:var(--muted);font-family:var(--mono)">Tap to log instantly · Hold to edit</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Add expense</div>
+    <div class="add-row"><input class="add-input" type="text" id="exp-desc" placeholder="Description (optional)"></div>
+    <div class="add-row">
+      <select class="add-input" id="exp-cat">
+        <option value="">Category</option>
+        <option>🍜 Food &amp; Dining</option>
+        <option>🚌 Transport</option>
+        <option>🛒 Groceries</option>
+        <option>🎬 Entertainment</option>
+        <option>💊 Health</option>
+        <option>💡 Utilities</option>
+        <option>🛍️ Shopping</option>
+        <option>🚨 Emergency</option>
+        <option>📦 Other</option>
+      </select>
+    </div>
+    <div class="add-row">
+      <input class="add-input" type="number" id="exp-amt" placeholder="Amount $" min="0" step="0.01">
+      <button class="btn-add" onclick="addExpense()">+ Add</button>
+    </div>
+    <div class="add-row">
+      <input class="add-input" type="text" id="exp-ref" placeholder="Receipt ref / note (optional)">
+    </div>
+  </div>
+  <div class="card"><div class="card-title">Today's expenses</div><div id="today-list"></div></div>
+  <div class="card"><div class="card-title">This fortnight</div><div id="all-list"></div></div>
+</div>
+
+<!-- OVERVIEW -->
+<div class="page" id="page-overview">
+  <div class="topbar"><div class="topbar-title">Overview</div></div>
+  <div class="card">
+    <div class="card-title">Fortnight summary</div>
+    <div class="imp-row"><div class="imp-icon">🎯</div><div><div class="imp-label">Target budget (T1)</div><div class="imp-value" id="ov-t1"></div></div></div>
+    <div class="imp-row"><div class="imp-icon">🛡</div><div><div class="imp-label">Hard limit incl. buffer (T2)</div><div class="imp-value" id="ov-t2"></div></div></div>
+    <div class="imp-row"><div class="imp-icon">📦</div><div><div class="imp-label">Buffer / safety net size</div><div class="imp-value" id="ov-buffer"></div></div></div>
+    <div class="imp-row"><div class="imp-icon">🔒</div><div><div class="imp-label">Committed expenses</div><div class="imp-value" id="ov-committed"></div></div></div>
+    <div class="imp-row"><div class="imp-icon">📉</div><div><div class="imp-label">Total spent this fortnight</div><div class="imp-value" style="color:var(--over)" id="ov-spent"></div></div></div>
+    <div class="imp-row"><div class="imp-icon">✅</div><div><div class="imp-label">Remaining vs target</div><div class="imp-value" id="ov-t1-remain"></div></div></div>
+    <div class="imp-row"><div class="imp-icon">📅</div><div><div class="imp-label">Days elapsed / remaining</div><div class="imp-value" id="ov-days"></div></div></div>
+    <div class="imp-row"><div class="imp-icon">📈</div><div><div class="imp-label">Avg daily spend so far</div><div class="imp-value" id="ov-avg"></div></div></div>
+    <div class="imp-row"><div class="imp-icon">🔮</div><div><div class="imp-label">Projected total saving (vs hard limit)</div><div class="imp-value" id="ov-proj"></div></div></div>
+  </div>
+  <div class="card"><div class="card-title">By category</div><div id="cat-breakdown"></div></div>
+
+  <!-- History -->
+  <div class="card">
+    <div class="card-title">Past fortnights</div>
+    <div id="history-list"></div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="page" id="page-settings">
+  <div class="topbar"><div class="topbar-title">Settings</div></div>
+  <div class="card">
+    <div class="card-title">Two-tier budget</div>
+    <div style="background:var(--surface2);border-radius:12px;padding:14px;margin-bottom:16px;font-size:12px;color:var(--muted);line-height:1.7;border:1px solid var(--border)">
+      <strong style="color:var(--t1)">🎯 Target</strong> — what you actually want to spend. Stay here and you're saving.<br>
+      <strong style="color:var(--t2)">🛡 Hard limit</strong> — the max if something unexpected happens. The gap between them is your safety net.
+    </div>
+    <div class="settings-row">
+      <div><div class="settings-label" style="color:var(--t1)">🎯 Target budget ($)</div><div class="settings-sub">Per fortnight</div></div>
+      <input class="settings-input" type="number" id="set-t1" min="0" step="10" style="border-color:var(--t1)">
+    </div>
+    <div class="settings-row">
+      <div><div class="settings-label" style="color:var(--t2)">🛡 Hard limit ($)</div><div class="settings-sub">Absolute max incl. buffer</div></div>
+      <input class="settings-input" type="number" id="set-t2" min="0" step="10" style="border-color:var(--t2)">
+    </div>
+    <div class="settings-row">
+      <div><div class="settings-label">Safety net (buffer)</div><div class="settings-sub">Auto calculated</div></div>
+      <div style="font-size:18px;font-weight:700;font-family:var(--mono);color:var(--t2)" id="buffer-display">$0</div>
+    </div>
+    <div class="settings-row">
+      <div><div class="settings-label">🔒 Committed expenses ($)</div><div class="settings-sub">Fixed costs deducted from pool (rent etc.)</div></div>
+      <input class="settings-input" type="number" id="set-committed" min="0" step="10">
+    </div>
+    <div class="settings-row">
+      <div class="settings-label">Fortnight start date</div>
+      <input class="settings-input" type="date" id="set-start" style="width:160px;text-align:left">
+    </div>
+  </div>
+
+  <!-- Quick shortcuts config -->
+  <div class="card">
+    <div class="card-title">Quick add shortcuts</div>
+    <div id="shortcut-settings-list"></div>
+  </div>
+
+  <!-- Export / Import -->
+  <div class="card">
+    <div class="card-title">Data</div>
+    <div class="settings-row">
+      <div><div class="settings-label">Export current fortnight</div><div class="settings-sub">JSON + CSV files</div></div>
+      <button onclick="exportData()" class="btn-outline green" style="width:auto;padding:8px 14px">Export</button>
+    </div>
+    <div class="settings-row">
+      <div><div class="settings-label">Import JSON backup</div><div class="settings-sub">Restore from a previous export</div></div>
+      <button onclick="document.getElementById('import-file').click()" class="btn-outline" style="width:auto;padding:8px 14px">Import</button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+    </div>
+  </div>
+
+  <!-- Share / Install -->
+  <div class="card">
+    <div class="card-title">Share this app</div>
+    <div class="settings-row">
+      <div><div class="settings-label">Share with a friend</div><div class="settings-sub">Send the app URL</div></div>
+      <button onclick="shareApp()" class="btn-outline green" style="width:auto;padding:8px 14px">Share</button>
+    </div>
+    <div class="install-steps">
+      <strong>How to install on Android:</strong><br>
+      Open in Chrome → tap <strong>⋮</strong> menu → <strong>Add to Home screen</strong><br><br>
+      <strong>How to install on iPhone:</strong><br>
+      Open in Safari → tap <strong>□↑</strong> Share → <strong>Add to Home Screen</strong>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="card-title">Reset</div>
+    <div class="settings-row">
+      <div class="settings-label">Clear all expenses</div>
+      <button onclick="clearExpenses()" style="background:var(--over-dim);color:var(--over);border:1px solid var(--over);border-radius:8px;padding:8px 14px;font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;">Clear</button>
+    </div>
+    <div class="settings-row">
+      <div class="settings-label">Reset everything</div>
+      <button onclick="resetAll()" style="background:var(--over-dim);color:var(--over);border:1px solid var(--over);border-radius:8px;padding:8px 14px;font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;">Reset</button>
+    </div>
+  </div>
+  <div style="padding:20px 16px;font-size:11px;color:var(--muted);font-family:var(--mono);text-align:center;line-height:1.7">
+    All data saved locally on your device.<br>Works offline · No account needed · Nothing leaves your phone.
+  </div>
+</div>
+
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="showPage('today',this)"><div class="nav-icon">🏠</div><div class="nav-label">Today</div></div>
+  <div class="nav-item" onclick="showPage('log',this)"><div class="nav-icon">➕</div><div class="nav-label">Log</div></div>
+  <div class="nav-item" onclick="showPage('overview',this)"><div class="nav-icon">📊</div><div class="nav-label">Overview</div></div>
+  <div class="nav-item" onclick="showPage('settings',this)"><div class="nav-icon">⚙️</div><div class="nav-label">Settings</div></div>
+</div>
+
+<script>
+// ── Defaults & State ────────────────────────────────────────────────────
+const DEF = {
+  t1: 1600, t2: 2000, committed: 0,
+  startDate: todayStr(),
+  expenses: [],
+  history: [],
+  shortcuts: [
+    { label: 'Coffee', category: '🍜 Food & Dining', amount: 5.50 },
+    { label: 'Lunch', category: '🍜 Food & Dining', amount: 15.00 },
+    { label: 'Bus', category: '🚌 Transport', amount: 3.50 }
+  ]
+};
+
+function todayStr() { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function localDateStr(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function load() {
+  try { const s = localStorage.getItem('bgt2'); return s ? {...DEF, ...JSON.parse(s)} : {...DEF}; }
+  catch { return {...DEF}; }
+}
+function save() { localStorage.setItem('bgt2', JSON.stringify(state)); }
+let state = load();
+
+// ── Date helpers ────────────────────────────────────────────────────────
+function parseDate(s) { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); }
+function daysBetween(a,b) { return Math.floor((b-a)/86400000); }
+
+// ── Fortnight detection & stale check ──────────────────────────────────
+function getFN() {
+  const start = parseDate(state.startDate);
+  const end = new Date(start); end.setDate(end.getDate()+13);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const elapsed = Math.max(0, Math.min(13, daysBetween(start,today)));
+  const remaining = Math.max(1, 14-elapsed);
+  const daysAfterToday = Math.max(0, remaining-1);
+  return { start, end, today, elapsed, remaining, daysAfterToday };
+}
+
+function isFNStale() {
+  const { start } = getFN();
+  const today = new Date(); today.setHours(0,0,0,0);
+  const daysSinceStart = daysBetween(start, today);
+  return daysSinceStart >= 14;
+}
+
+function inFN(ds) { const { start, end } = getFN(); const d = parseDate(ds); return d >= start && d <= end; }
+function isToday(ds) { return ds === todayStr(); }
+
+function getZone(spent) {
+  if (spent <= state.t1) return 'safe';
+  if (spent <= state.t2) return 'buffer';
+  return 'over';
+}
+const ZONES = {
+  safe:   { color:'var(--t1)',   bg:'var(--t1-dim)',   border:'var(--t1)',   label:'🎯 In Target Zone',    desc:'Within your savings goal.' },
+  buffer: { color:'var(--t2)',   bg:'var(--t2-dim)',   border:'var(--t2)',   label:'🛡 In Buffer Zone',    desc:'Using your safety net. Spend carefully.' },
+  over:   { color:'var(--over)', bg:'var(--over-dim)', border:'var(--over)', label:'🚨 Over Hard Limit',   desc:'Exceeded your absolute maximum.' },
+};
+
+// ── Core metrics ────────────────────────────────────────────────────────
+function metrics() {
+  const fn = getFN();
+  // Discretionary pool = T1 minus committed expenses
+  const discretionary = Math.max(0, state.t1 - (state.committed || 0));
+  const dailyT1 = discretionary / 14;
+  const fnExp = state.expenses.filter(e => inFN(e.date));
+  const todayExp = fnExp.filter(e => isToday(e.date));
+  const totalSpent = fnExp.reduce((s,e) => s+e.amount, 0);
+  const spentToday = todayExp.reduce((s,e) => s+e.amount, 0);
+  const t1Remain = discretionary - totalSpent;
+  const t2Remain = state.t2 - totalSpent;
+  const dailyAllow = Math.max(0, t1Remain) / fn.remaining;
+  const canToday = Math.max(0, dailyAllow - spentToday);
+  const projEnd = totalSpent + (dailyAllow * fn.daysAfterToday);
+  const projSavingVsT1 = discretionary - projEnd;
+  const projBalance = state.t2 - projEnd;
+  const avgDaily = fn.elapsed > 0 ? totalSpent / fn.elapsed : 0;
+  const zone = getZone(totalSpent);
+  return { ...fn, dailyT1, discretionary, totalSpent, spentToday, t1Remain, t2Remain,
+           dailyAllow, canToday, avgDaily, projEnd, projSavingVsT1, projBalance, zone, fnExp, todayExp };
+}
+
+// ── Formatters ──────────────────────────────────────────────────────────
+function fmt(n) { const a = Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,','); return n < 0 ? `-$${a}` : `$${a}`; }
+function col(n, pos='var(--t1)', neg='var(--over)') { return n >= 0 ? pos : neg; }
+function badge(n, pos='✓ OK', neg='⚠ Over') {
+  return n >= 0
+    ? `<span class="imp-badge" style="background:var(--t1-dim);color:var(--t1)">${pos}</span>`
+    : `<span class="imp-badge" style="background:var(--over-dim);color:var(--over)">${neg}</span>`;
+}
+function catIcon(cat) {
+  const m = {'Food':'🍜','Transport':'🚌','Groceries':'🛒','Entertainment':'🎬','Health':'💊','Utilities':'💡','Shopping':'🛍️','Emergency':'🚨','Other':'📦'};
+  for (const [k,v] of Object.entries(m)) if (cat && cat.includes(k)) return v;
+  return '💳';
+}
+
+// ── Stale / rollover detection ──────────────────────────────────────────
+function checkStale() {
+  const banner = document.getElementById('stale-banner');
+  if (isFNStale()) {
+    const { start } = getFN();
+    const today = new Date(); today.setHours(0,0,0,0);
+    const daysOver = daysBetween(start, today) - 13;
+    document.getElementById('stale-banner-text').textContent =
+      `Your fortnight ended ${daysOver} day${daysOver!==1?'s':''} ago. Start a new one?`;
+    banner.classList.remove('hidden');
+  } else {
+    banner.classList.add('hidden');
+  }
+}
+
+// ── Rollover modal ──────────────────────────────────────────────────────
+function showRolloverModal() {
+  const m = metrics();
+  const { start, end } = getFN();
+  const fmt2 = d => d.toLocaleDateString('en-NZ',{day:'numeric',month:'short',year:'numeric'});
+  document.getElementById('rollover-sub').textContent =
+    `Fortnight ${fmt2(start)} – ${fmt2(end)} has ended. Save your data before starting fresh.`;
+  document.getElementById('rollover-summary').innerHTML = `
+    <div class="modal-summary-row"><span class="modal-summary-label">Total spent</span><span class="modal-summary-val" style="color:var(--over)">${fmt(m.totalSpent)}</span></div>
+    <div class="modal-summary-row"><span class="modal-summary-label">vs Target (T1)</span><span class="modal-summary-val" style="color:${col(m.t1Remain)}">${fmt(m.t1Remain)} ${m.t1Remain>=0?'saved':'over'}</span></div>
+    <div class="modal-summary-row"><span class="modal-summary-label">vs Hard limit (T2)</span><span class="modal-summary-val" style="color:${col(m.t2Remain)}">${fmt(m.t2Remain)} ${m.t2Remain>=0?'saved':'over'}</span></div>
+    <div class="modal-summary-row"><span class="modal-summary-label">Avg daily spend</span><span class="modal-summary-val">${fmt(m.avgDaily)}/day</span></div>
+    <div class="modal-summary-row"><span class="modal-summary-label">Expenses logged</span><span class="modal-summary-val">${m.fnExp.length}</span></div>`;
+  document.getElementById('rollover-modal').classList.remove('hidden');
+}
+
+function closeRolloverModal() {
+  document.getElementById('rollover-modal').classList.add('hidden');
+}
+
+function buildHistoryEntry() {
+  const m = metrics();
+  const { end } = getFN();
+  return {
+    startDate: state.startDate,
+    endDate: localDateStr(end),
+    t1: state.t1, t2: state.t2, committed: state.committed||0,
+    totalSpent: m.totalSpent,
+    t1Remain: m.t1Remain,
+    t2Remain: m.t2Remain,
+    avgDaily: m.avgDaily,
+    expenseCount: m.fnExp.length,
+    // No full expenses array — kept in per-fortnight export files only
+    savedAt: new Date().toISOString()
+  };
+}
+
+function doRollover() {
+  const m = metrics();
+  const { end } = getFN();
+  const fnEnd = localDateStr(end);
+
+  // Auto silent download — safety net copy always goes to Downloads
+  const { json, csv, fileBase } = buildExportPayload(state.startDate, fnEnd, m.fnExp);
+  silentDownload(fileBase, json, csv);
+
+  // Archive summary to history
+  const entry = buildHistoryEntry();
+  if (!state.history) state.history = [];
+  state.history.unshift(entry);
+
+  // Advance start date by 14 days
+  const oldStart = parseDate(state.startDate);
+  const newStart = new Date(oldStart);
+  newStart.setDate(newStart.getDate()+14);
+  state.startDate = localDateStr(newStart);
+  state.expenses = state.expenses.filter(e => !inFNByStart(e.date, state.history[0].startDate));
+  state.lastExported = state.history[0].startDate; // mark auto-downloaded
+  save();
+}
+
+function doExportAndRollover() {
+  // Full export (share sheet) for the completed fortnight before rolling
+  const m = metrics();
+  const { end } = getFN();
+  const fnEnd = localDateStr(end);
+  const { json, csv, fileBase } = buildExportPayload(state.startDate, fnEnd, m.fnExp);
+  silentDownload(fileBase, json, csv);
+  shareFiles(fileBase, json, csv);
+  doRollover();
+  closeRolloverModal();
+  render();
+}
+
+function inFNByStart(ds, startStr) {
+  const start = parseDate(startStr);
+  const end = new Date(start); end.setDate(end.getDate()+13);
+  const d = parseDate(ds);
+  return d >= start && d <= end;
+}
+
+function doRolloverOnly() {
+  doRollover(); // already includes silent download
+  closeRolloverModal();
+  render();
+}
+
+// ── Export / Import ─────────────────────────────────────────────────────
+
+function buildExportPayload(fnStart, fnEnd, fnExpenses) {
+  // Per-fortnight file only — no full history dump
+  const rows = [['Date','Description','Category','Amount','Ref/Note']];
+  fnExpenses.forEach(e => rows.push([e.date, e.description||'', e.category||'', e.amount.toFixed(2), e.ref||'']));
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const totalSpent = fnExpenses.reduce((s,e) => s+e.amount, 0);
+  const json = JSON.stringify({
+    exportedAt: new Date().toISOString(),
+    fortnight: { start: fnStart, end: fnEnd },
+    settings: { t1: state.t1, t2: state.t2, committed: state.committed||0 },
+    summary: { totalSpent, expenseCount: fnExpenses.length },
+    expenses: fnExpenses
+  }, null, 2);
+  return { json, csv, fileBase: `budget-fn-${fnStart}-to-${fnEnd}` };
+}
+
+function silentDownload(fileBase, json, csv) {
+  // Always attempt silent download to Downloads as safety net
+  try { downloadFile(`${fileBase}.json`, json, 'application/json'); } catch(e) {}
+  try { downloadFile(`${fileBase}.csv`,  csv,  'text/csv'); }        catch(e) {}
+}
+
+function exportData() {
+  const m = metrics();
+  const { end } = getFN();
+  const fnEnd = localDateStr(end);
+  const { json, csv, fileBase } = buildExportPayload(state.startDate, fnEnd, m.fnExp);
+
+  // Always silently download first — safety net regardless of share outcome
+  silentDownload(fileBase, json, csv);
+
+  // Then open share sheet for Drive/Telegram/etc
+  shareFiles(fileBase, json, csv);
+
+  // Mark as exported
+  state.lastExported = state.startDate;
+  save();
+  checkExportBanner();
+}
+
+function shareFiles(fileBase, json, csv) {
+  if (navigator.share && navigator.canShare) {
+    const jf = new File([json], `${fileBase}.json`, { type: 'application/json' });
+    const cf = new File([csv],  `${fileBase}.csv`,  { type: 'text/csv' });
+    if (navigator.canShare({ files: [jf, cf] })) {
+      navigator.share({ files: [jf, cf], title: 'Budget export' }).catch(() => shareAsText(fileBase, json));
+      return;
+    }
+  }
+  shareAsText(fileBase, json);
+}
+
+function shareAsText(fileBase, json) {
+  if (navigator.share) {
+    navigator.share({ title: fileBase, text: json }).catch(() => {});
+  }
+}
+
+function downloadFile(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ── Export reminder banner ───────────────────────────────────────────────
+function checkExportBanner() {
+  const banner = document.getElementById('export-banner');
+  if (!banner) return;
+  // Show if current fortnight hasn't been exported yet
+  const exported = state.lastExported === state.startDate;
+  const stale = isFNStale();
+  if (stale && !exported) {
+    banner.classList.remove('hidden');
+  } else {
+    banner.classList.add('hidden');
+  }
+}
+
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.expenses || !data.settings) { alert('Invalid backup file'); return; }
+      if (!confirm(`Import backup from ${data.exportedAt?.slice(0,10)||'unknown date'}?\nThis will replace your current data.`)) return;
+      state.t1 = data.settings.t1 || state.t1;
+      state.t2 = data.settings.t2 || state.t2;
+      state.committed = data.settings.committed || 0;
+      state.startDate = data.fortnight?.start || state.startDate;
+      state.expenses = data.expenses || [];
+      if (data.history) state.history = data.history;
+      save(); render();
+      alert('Import successful!');
+    } catch { alert('Could not read file. Is it a valid JSON export?'); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ── Share ────────────────────────────────────────────────────────────────
+function shareApp() {
+  const url = window.location.href.split('?')[0];
+  if (navigator.share) {
+    navigator.share({ title: 'Budget Tracker', text: 'Simple fortnightly budget tracker — works offline, installs to home screen.', url })
+      .catch(() => {});
+  } else {
+    navigator.clipboard?.writeText(url).then(() => alert('URL copied to clipboard!')).catch(() => alert('Share URL: ' + url));
+  }
+}
+
+// ── Quick shortcuts ──────────────────────────────────────────────────────
+let editingShortcutIndex = null;
+
+function renderQuickAdd() {
+  const grid = document.getElementById('quick-add-grid');
+  const shortcuts = state.shortcuts || [];
+  grid.innerHTML = [0,1,2].map(i => {
+    const s = shortcuts[i];
+    if (s && s.amount) {
+      return `<div class="quick-btn" onclick="quickLog(${i})" oncontextmenu="editShortcut(${i});return false"
+               ontouchstart="startHold(${i})" ontouchend="cancelHold()" ontouchmove="cancelHold()">
+        <div class="quick-btn-icon">${catIcon(s.category)}</div>
+        <div class="quick-btn-label">${s.label||'Shortcut'}</div>
+        <div class="quick-btn-amt">${fmt(s.amount)}</div>
+      </div>`;
+    } else {
+      return `<div class="quick-btn empty" onclick="editShortcut(${i})">
+        <div class="quick-btn-icon">＋</div>
+        <div class="quick-btn-label">Set up</div>
+        <div class="quick-btn-amt">—</div>
+      </div>`;
+    }
+  }).join('');
+}
+
+let holdTimer = null;
+function startHold(i) { holdTimer = setTimeout(() => { cancelHold(); editShortcut(i); }, 600); }
+function cancelHold() { clearTimeout(holdTimer); holdTimer = null; }
+
+function quickLog(i) {
+  const s = (state.shortcuts||[])[i];
+  if (!s || !s.amount) return;
+  state.expenses.push({ id: Date.now(), date: todayStr(), description: s.label||'', category: s.category||'', amount: s.amount, ref: '' });
+  save();
+  // Brief visual feedback
+  const btns = document.querySelectorAll('.quick-btn');
+  if (btns[i]) { btns[i].style.borderColor = 'var(--t1)'; setTimeout(() => { btns[i].style.borderColor = ''; }, 400); }
+  render();
+}
+
+function editShortcut(i) {
+  editingShortcutIndex = i;
+  const s = (state.shortcuts||[])[i] || {};
+  document.getElementById('sc-modal-title').textContent = `Shortcut ${i+1}`;
+  document.getElementById('sc-label').value = s.label || '';
+  document.getElementById('sc-cat').value = s.category || '';
+  document.getElementById('sc-amt').value = s.amount || '';
+  document.getElementById('shortcut-modal').classList.remove('hidden');
+}
+
+function saveShortcut() {
+  const i = editingShortcutIndex;
+  if (i === null) return;
+  if (!state.shortcuts) state.shortcuts = [{},{},{}];
+  while (state.shortcuts.length < 3) state.shortcuts.push({});
+  state.shortcuts[i] = {
+    label: document.getElementById('sc-label').value.trim(),
+    category: document.getElementById('sc-cat').value,
+    amount: parseFloat(document.getElementById('sc-amt').value) || 0
+  };
+  save(); renderQuickAdd(); renderShortcutSettings(); closeShortcutModal();
+}
+
+function clearShortcut() {
+  const i = editingShortcutIndex;
+  if (i === null) return;
+  if (!state.shortcuts) state.shortcuts = [{},{},{}];
+  state.shortcuts[i] = {};
+  save(); renderQuickAdd(); renderShortcutSettings(); closeShortcutModal();
+}
+
+function closeShortcutModal() {
+  document.getElementById('shortcut-modal').classList.add('hidden');
+  editingShortcutIndex = null;
+}
+
+function renderShortcutSettings() {
+  const el = document.getElementById('shortcut-settings-list');
+  const shortcuts = state.shortcuts || [];
+  el.innerHTML = [0,1,2].map(i => {
+    const s = shortcuts[i];
+    const label = (s && s.amount) ? `${catIcon(s.category)} ${s.label||'Shortcut'} — ${fmt(s.amount)}` : `Shortcut ${i+1} — not set`;
+    return `<div class="settings-row">
+      <div class="settings-label">${label}</div>
+      <button onclick="editShortcut(${i})" class="btn-outline" style="width:auto;padding:8px 12px;font-size:12px">Edit</button>
+    </div>`;
+  }).join('');
+}
+
+// ── Main render ──────────────────────────────────────────────────────────
+function render() {
+  const m = metrics();
+  const z = ZONES[m.zone];
+  const now = new Date();
+  const ds = now.toLocaleDateString('en-NZ',{weekday:'short',day:'numeric',month:'short'});
+  document.getElementById('today-date').textContent = ds;
+  document.getElementById('log-date').textContent = ds;
+
+  checkStale();
+  checkExportBanner();
+
+  // Hero
+  const ha = document.getElementById('hero-amount');
+  ha.textContent = fmt(m.canToday);
+  ha.style.color = z.color;
+  const glowMap = { safe:'rgba(0,229,160,0.08)', buffer:'rgba(255,209,102,0.08)', over:'rgba(255,107,107,0.08)' };
+  document.getElementById('hero-card').style.setProperty('--glow', glowMap[m.zone]);
+  document.getElementById('daily-display').textContent = fmt(m.dailyAllow);
+  document.getElementById('stat-today').textContent = fmt(m.spentToday);
+  document.getElementById('stat-days').textContent = m.remaining;
+  const re = document.getElementById('stat-remaining');
+  re.textContent = fmt(m.t1Remain); re.style.color = col(m.t1Remain);
+
+  // Committed
+  document.getElementById('committed-display').textContent = fmt(state.committed||0);
+
+  // Progress bar
+  const t1Pct = (state.t1 / state.t2) * 100;
+  const spentPct = Math.min(100, (m.totalSpent / state.t2) * 100);
+  document.getElementById('tier-divider').style.left = t1Pct + '%';
+  const fill = document.getElementById('tier-fill');
+  fill.style.width = spentPct + '%';
+  fill.style.background = z.color;
+  document.getElementById('tier-pct-label').textContent = Math.round((m.totalSpent / state.t1) * 100) + '% of target';
+  document.getElementById('t1-foot').textContent = fmt(state.t1) + ' target';
+  document.getElementById('t2-foot').textContent = fmt(state.t2) + ' limit';
+
+  // Zone badge
+  document.getElementById('zone-badge-wrap').innerHTML =
+    `<div class="zone-badge" style="color:${z.color};border-color:${z.color};background:${z.bg}"><div class="zone-dot"></div>${z.label}</div>`;
+
+  // Tier boxes
+  const t1l = document.getElementById('t1-box-left');
+  t1l.textContent = fmt(Math.max(0, m.t1Remain)); t1l.style.color = col(m.t1Remain);
+  const t2l = document.getElementById('t2-box-left');
+  t2l.textContent = fmt(Math.max(0, m.t2Remain)); t2l.style.color = col(m.t2Remain, 'var(--t2)', 'var(--over)');
+
+  // Implications
+  const impTotalAfter = m.totalSpent + m.dailyAllow;
+  const impT1After = m.discretionary - impTotalAfter;
+  const impT2After = state.t2 - impTotalAfter;
+  const impDailyTomorrow = m.daysAfterToday > 0 ? Math.max(0, m.t1Remain) / m.daysAfterToday : 0;
+  document.getElementById('imp-daily-after').innerHTML =
+    `<span style="color:${col(impDailyTomorrow)}">${fmt(impDailyTomorrow)}/day from tomorrow</span>${badge(impDailyTomorrow)}`;
+  document.getElementById('imp-t1-after').innerHTML =
+    `<span style="color:${col(impT1After)}">${fmt(impT1After)}</span>${badge(impT1After,'✓ Saving','⚠ Overspent')}`;
+  document.getElementById('imp-t2-after').innerHTML =
+    `<span style="color:${col(impT2After,'var(--t2)','var(--over)')}">${fmt(impT2After)}</span>${badge(impT2After,'✓ Buffer intact','⚠ Exceeded')}`;
+  document.getElementById('imp-projection').innerHTML =
+    `<span style="color:${col(m.projBalance)}">${fmt(m.projBalance)}</span>${badge(m.projBalance,'✓ Saving','⚠ Over limit')}` +
+    `<div style="font-size:11px;color:var(--muted);margin-top:4px;font-family:var(--mono)">${fmt(m.projSavingVsT1)} under target &nbsp;·&nbsp; ${fmt(m.projBalance)} saved vs limit</div>`;
+
+  updateSim();
+  renderList('today-list', m.todayExp, 'No expenses today yet');
+  renderList('all-list', m.fnExp, 'No expenses this fortnight');
+  renderQuickAdd();
+
+  // Overview
+  document.getElementById('ov-t1').textContent = fmt(state.t1);
+  document.getElementById('ov-t2').textContent = fmt(state.t2);
+  document.getElementById('ov-buffer').textContent = fmt(state.t2 - state.t1);
+  document.getElementById('ov-committed').textContent = fmt(state.committed||0);
+  document.getElementById('ov-spent').textContent = fmt(m.totalSpent);
+  document.getElementById('ov-t1-remain').innerHTML = `<span style="color:${col(m.t1Remain)}">${fmt(m.t1Remain)}</span>`;
+  document.getElementById('ov-days').textContent = `${m.elapsed} done / ${m.remaining} left (incl. today)`;
+  document.getElementById('ov-avg').textContent = fmt(m.avgDaily) + '/day';
+  document.getElementById('ov-proj').innerHTML =
+    `<span style="color:${col(m.projBalance)}">${fmt(m.projBalance)}</span>${badge(m.projBalance,'saving','over limit')}` +
+    `<div style="font-size:11px;color:var(--muted);margin-top:4px;font-family:var(--mono)">${fmt(m.projSavingVsT1)} under target</div>`;
+  renderCats(m.fnExp);
+  renderHistory();
+
+  // Settings
+  document.getElementById('set-t1').value = state.t1;
+  document.getElementById('set-t2').value = state.t2;
+  document.getElementById('set-committed').value = state.committed || 0;
+  document.getElementById('set-start').value = state.startDate;
+  document.getElementById('buffer-display').textContent = fmt(Math.max(0, state.t2 - state.t1));
+  renderShortcutSettings();
+}
+
+function renderList(elId, exps, empty) {
+  const el = document.getElementById(elId);
+  if (!exps.length) { el.innerHTML = `<div class="empty"><div class="empty-icon">💸</div>${empty}</div>`; return; }
+  el.innerHTML = [...exps].sort((a,b) => b.id - a.id).map(e => `
+    <div class="exp-item" onclick="openEditExpModal(${e.id})" style="cursor:pointer">
+      <div class="exp-icon">${catIcon(e.category)}</div>
+      <div class="exp-info">
+        <div class="exp-name">${e.description || e.category || 'Expense'}</div>
+        <div class="exp-meta">${e.category||''} · ${e.date}${e.ref ? ' · ' + e.ref : ''}</div>
+      </div>
+      <div class="exp-amount">${fmt(e.amount)}</div>
+      <div style="color:var(--muted);font-size:13px;padding:4px">✏️</div>
+    </div>`).join('');
+}
+
+function renderCats(exps) {
+  const cats = {}; exps.forEach(e => { const k = e.category||'Other'; cats[k] = (cats[k]||0) + e.amount; });
+  const sorted = Object.entries(cats).sort((a,b) => b[1]-a[1]);
+  const el = document.getElementById('cat-breakdown');
+  if (!sorted.length) { el.innerHTML = `<div class="empty"><div class="empty-icon">📊</div>No data yet</div>`; return; }
+  const max = sorted[0][1];
+  el.innerHTML = sorted.map(([cat,amt]) => `
+    <div class="imp-row">
+      <div class="imp-icon">${catIcon(cat)}</div>
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <div class="imp-label">${cat.replace(/^[^ ]+ /,'')}</div>
+          <div class="imp-value">${fmt(amt)}</div>
+        </div>
+        <div style="height:6px;border-radius:99px;background:var(--surface2)">
+          <div style="height:100%;border-radius:99px;background:var(--t1);width:${(amt/max*100).toFixed(1)}%"></div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  const hist = state.history || [];
+  if (!hist.length) { el.innerHTML = `<div class="empty"><div class="empty-icon">📂</div>No past fortnights yet</div>`; return; }
+  const totalSaved = hist.reduce((s,h) => s + (h.t2Remain||0), 0);
+  const avgSpend = hist.reduce((s,h) => s + (h.totalSpent||0), 0) / hist.length;
+  el.innerHTML = `
+    <div style="background:var(--surface2);border-radius:12px;padding:14px;margin-bottom:14px;border:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div>
+        <div style="font-size:10px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Total saved (all time)</div>
+        <div style="font-size:22px;font-weight:800;font-family:var(--mono);color:${totalSaved>=0?'var(--t1)':'var(--over)'}">${fmt(totalSaved)}</div>
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Avg spend / fortnight</div>
+        <div style="font-size:22px;font-weight:800;font-family:var(--mono)">${fmt(avgSpend)}</div>
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Fortnights tracked</div>
+        <div style="font-size:22px;font-weight:800;font-family:var(--mono)">${hist.length}</div>
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Avg daily spend</div>
+        <div style="font-size:22px;font-weight:800;font-family:var(--mono)">${fmt(hist.reduce((s,h)=>s+(h.avgDaily||0),0)/hist.length)}/d</div>
+      </div>
+    </div>` +
+    hist.map(h => {
+      const saving = h.t2Remain;
+      const vsTarget = h.t1Remain;
+      return `<div class="hist-item">
+        <div class="hist-header">
+          <div class="hist-dates">${h.startDate} → ${h.endDate}</div>
+          <div class="hist-saving" style="color:${saving>=0?'var(--t1)':'var(--over)'}">${fmt(saving)} ${saving>=0?'saved':'over'}</div>
+        </div>
+        <div class="hist-grid">
+          <div class="hist-cell">
+            <div class="hist-cell-label">Spent</div>
+            <div class="hist-cell-val" style="color:var(--over)">${fmt(h.totalSpent)}</div>
+          </div>
+          <div class="hist-cell">
+            <div class="hist-cell-label">vs Target</div>
+            <div class="hist-cell-val" style="color:${col(vsTarget)}">${fmt(vsTarget)}</div>
+          </div>
+          <div class="hist-cell">
+            <div class="hist-cell-label">Avg/day</div>
+            <div class="hist-cell-val">${fmt(h.avgDaily)}</div>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+}
+
+// ── Simulator ────────────────────────────────────────────────────────────
+function switchSimTab(name, el) {
+  document.querySelectorAll('.sim-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('sim-panel-today').style.display = name==='today' ? 'block' : 'none';
+  document.getElementById('sim-panel-weekend').style.display = name==='weekend' ? 'block' : 'none';
+  if (name==='weekend') updateWeekend();
+}
+
+function updateSim() {
+  const m = metrics();
+  const amt = parseFloat(document.getElementById('sim-amount').value) || 0;
+  const totalAfter = m.totalSpent + amt;
+  const leftToday = m.canToday - amt;
+  const simT1After = m.discretionary - totalAfter;
+  const simT2After = state.t2 - totalAfter;
+  const simDailyTomorrow = m.daysAfterToday > 0 ? Math.max(0, simT1After) / m.daysAfterToday : 0;
+
+  const lt = document.getElementById('sim-left-today');
+  lt.textContent = fmt(leftToday); lt.style.color = col(leftToday);
+  const da = document.getElementById('sim-daily-after');
+  da.textContent = fmt(simDailyTomorrow) + '/d';
+  da.style.color = simDailyTomorrow >= m.dailyT1*0.7 ? 'var(--t1)' : simDailyTomorrow >= 0 ? 'var(--t2)' : 'var(--over)';
+  const t1l = document.getElementById('sim-t1-left');
+  t1l.textContent = fmt(simT1After); t1l.style.color = col(simT1After);
+  const t2l = document.getElementById('sim-t2-left');
+  t2l.textContent = fmt(simT2After); t2l.style.color = col(simT2After,'var(--t2)','var(--over)');
+
+  const zr = document.getElementById('sim-zone-result');
+  if (!amt) { zr.classList.remove('show'); return; }
+  const newZone = getZone(totalAfter);
+  const z = ZONES[newZone];
+  zr.classList.add('show');
+  zr.style.background = z.bg; zr.style.borderColor = z.border;
+  document.getElementById('sim-zone-title').style.color = z.color;
+  document.getElementById('sim-zone-title').textContent = `After this spend: ${z.label}`;
+  const bodies = {
+    safe: `✓ Still within your savings target. Daily allowance from tomorrow: ${fmt(simDailyTomorrow)}/day.`,
+    buffer: `⚠ This pushes you into your safety net. Buffer remaining: ${fmt(simT2After)}. Daily from tomorrow: ${fmt(simDailyTomorrow)}/day.`,
+    over: `🚨 This exceeds your hard limit by ${fmt(-simT2After)}. Consider if this is truly unavoidable.`,
+  };
+  document.getElementById('sim-zone-body').textContent = bodies[newZone];
+}
+
+// ── Weekend planner (unchanged logic) ───────────────────────────────────
+function getFNCalendar() {
+  const fn = getFN();
+  const start = parseDate(state.startDate);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const dayIdx = Math.max(0, Math.min(13, Math.floor((today - start) / 86400000)));
+  const segments = [
+    { key:'pre',  label:'Wed–Fri (before W1)',   days:[0,1,2],     weekend:false },
+    { key:'w1',   label:'Weekend 1 (Sat+Sun)',   days:[3,4],       weekend:true  },
+    { key:'mid',  label:'Mon–Fri (between)',      days:[5,6,7,8,9], weekend:false },
+    { key:'w2',   label:'Weekend 2 (Sat+Sun)',   days:[10,11],     weekend:true  },
+    { key:'tail', label:'Mon–Tue (last days)',    days:[12,13],     weekend:false },
+  ];
+  segments.forEach(seg => {
+    seg.pastDays   = seg.days.filter(d => d < dayIdx).length;
+    seg.todayInSeg = seg.days.includes(dayIdx);
+    seg.futureDays = seg.days.filter(d => d > dayIdx).length;
+    seg.remainDays = seg.days.filter(d => d >= dayIdx).length;
+    seg.done       = seg.remainDays === 0;
+  });
+  return { ...fn, segments, dayIdx };
+}
+
+function updateWeekend() {
+  const m = metrics();
+  const cal = getFNCalendar();
+  const w1Input = parseFloat(document.getElementById('wk-w1').value) || 0;
+  const w2Input = parseFloat(document.getElementById('wk-w2').value) || 0;
+  const segs = cal.segments;
+  const w1seg = segs.find(s => s.key==='w1');
+  const w2seg = segs.find(s => s.key==='w2');
+  document.getElementById('wk-w1-label').textContent = w1seg.done ? 'WEEKEND 1 (past — enter actual spend)' : 'WEEKEND 1 BUDGET (Sat+Sun)';
+  document.getElementById('wk-w2-label').textContent = w2seg.done ? 'WEEKEND 2 (past — enter actual spend)' : 'WEEKEND 2 BUDGET (Sat+Sun)';
+  const w1only = w1Input > 0 && w2Input === 0 && !w1seg.done;
+  const segsAfterW1 = segs.filter(s => s.key!=='w1' && !s.done);
+  const daysAfterW1 = segsAfterW1.reduce((sum,s) => sum+s.futureDays, 0);
+  const preW1seg = segs.find(s => s.key==='pre');
+  const daysBeforeW1 = preW1seg && !preW1seg.done ? preW1seg.futureDays : 0;
+  const segsAfterW1NoWknd = segsAfterW1.filter(s => !s.weekend);
+  const weekdayDaysAfterW1 = segsAfterW1NoWknd.reduce((sum,s) => sum+s.futureDays, 0);
+  const weekdaySegs = segs.filter(s => !s.weekend && !s.done);
+  const totalWeekdayDays = weekdaySegs.reduce((sum,s) => sum+s.futureDays, 0);
+  const weekendReserve = (w1seg.done?0:w1Input) + (w2seg.done?0:w2Input);
+  const weekdayPool = m.t1Remain - weekendReserve;
+  const poolAfterW1 = m.t1Remain - (w1seg.done?0:w1Input);
+  const modeAdays = daysBeforeW1 + weekdayDaysAfterW1;
+  const modeBdays = totalWeekdayDays;
+  const weekdayDaily = !w1only && modeBdays>0 ? weekdayPool/modeBdays : 0;
+  const avgDailyAfterW1 = w1only && (daysAfterW1+daysBeforeW1)>0 ? poolAfterW1/(daysBeforeW1+daysAfterW1) : 0;
+  let t1Running = m.t1Remain;
+  let t2Running = m.t2Remain;
+  const breakdown = [];
+  for (const seg of segs) {
+    if (seg.done) continue;
+    const isW1 = seg.key==='w1';
+    if (seg.weekend) {
+      const spend = isW1 ? w1Input : (w1only ? avgDailyAfterW1*seg.remainDays : w2Input);
+      t1Running -= spend; t2Running -= spend;
+      breakdown.push({ label:seg.label, days:seg.remainDays, budget:spend, daily:seg.remainDays>0?spend/seg.remainDays:0, t1After:t1Running, isWeekend:!w1only||isW1, isFixedWeekend:isW1||(!w1only&&seg.key==='w2'), key:seg.key });
+    } else {
+      const daily = w1only ? avgDailyAfterW1 : weekdayDaily;
+      const spend = daily * seg.futureDays;
+      t1Running -= spend; t2Running -= spend;
+      const dayLabel = seg.todayInSeg ? seg.label+' · '+seg.futureDays+' day'+(seg.futureDays!==1?'s':'')+' remaining (excl. today)' : seg.label+' · '+seg.futureDays+' day'+(seg.futureDays!==1?'s':'');
+      breakdown.push({ label:dayLabel, days:seg.futureDays, budget:spend, daily, t1After:t1Running, isWeekend:false, isFixedWeekend:false, key:seg.key });
+    }
+  }
+  const finalSaving = state.t2 - m.totalSpent - breakdown.reduce((s,b) => s+b.budget, 0);
+  const displayDaily = w1only ? avgDailyAfterW1 : weekdayDaily;
+  const summaryLabel = w1only
+    ? `T1 remaining ${fmt(m.t1Remain)} − W1 ${fmt(w1Input)} = ${fmt(poolAfterW1)} ÷ ${daysBeforeW1+daysAfterW1} days (excl. today)`
+    : `T1 remaining ${fmt(m.t1Remain)} − weekends ${fmt(weekendReserve)} = ${fmt(weekdayPool)} ÷ ${modeBdays} weekdays (excl. today)`;
+  const summaryTitle = w1only ? 'Daily average for everything after Weekend 1' : 'Your weekday budget works out to';
+  const calEl = document.getElementById('wk-calendar');
+  const summaryHtml = (w1Input||w2Input) ? `
+    <div style="background:var(--surface2);border-radius:10px;padding:12px;margin-bottom:12px;border:1px solid var(--border)">
+      <div style="font-size:10px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">${summaryTitle}</div>
+      <div style="font-size:32px;font-weight:800;color:${displayDaily>=0?'var(--t1)':'var(--over)'};font-family:var(--mono);letter-spacing:-1px">${fmt(displayDaily)}<span style="font-size:14px;font-weight:400;color:var(--muted)">/day</span></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">${summaryLabel}</div>
+    </div>` : `<div style="font-size:12px;color:var(--muted);margin-bottom:10px;font-style:italic">Enter your weekend budgets above to see your daily allowance</div>`;
+  calEl.innerHTML = summaryHtml + breakdown.map(b => `
+    <div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
+      <div style="font-size:18px;width:28px;text-align:center;flex-shrink:0">${b.isWeekend?'🛒':'📅'}</div>
+      <div style="flex:1">
+        <div style="font-size:11px;color:var(--muted);font-family:var(--mono)">${b.label}</div>
+        <div style="font-size:13px;font-weight:700;margin-top:2px;color:${b.isFixedWeekend?(b.key==='w1'?'var(--t1)':'var(--t2)'):'var(--text)'}">
+          ${fmt(b.budget)} <span style="font-size:11px;color:var(--muted);font-weight:400">${b.isFixedWeekend?`(${fmt(b.daily)}/day, fixed)`:`← ${fmt(b.daily)}/day × ${b.days}d`}</span>
+        </div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div style="font-size:10px;color:var(--muted);font-family:var(--mono)">T1 after</div>
+        <div style="font-size:13px;font-weight:700;font-family:var(--mono);color:${b.t1After>=0?'var(--t1)':'var(--over)'}">${fmt(b.t1After)}</div>
+      </div>
+    </div>`).join('') +
+    (breakdown.length ? `<div style="display:flex;justify-content:space-between;padding:10px 0 0;font-family:var(--mono)">
+      <span style="font-size:11px;color:var(--muted)">Projected saving vs limit (T2)</span>
+      <span style="font-size:15px;font-weight:700;color:${finalSaving>=0?'var(--t1)':'var(--over)'}">${fmt(finalSaving)}</span></div>` : '');
+  const vd = document.getElementById('wk-verdict');
+  const vt = document.getElementById('wk-verdict-title');
+  const vb = document.getElementById('wk-verdict-body');
+  if (!w1Input && !w2Input) { vd.classList.remove('show'); return; }
+  vd.classList.add('show');
+  const bufferTotal = state.t2 - state.t1;
+  const bufferLeft = m.t2Remain - weekendReserve;
+  const weekendInBuffer = weekdayPool < 0 && weekendReserve <= m.t2Remain;
+  const weekendsOverT2 = weekendReserve > m.t2Remain;
+  const weekendStr = w1only ? `Weekend 1 (${fmt(w1Input)})` : `W1 (${fmt(w1Input)}) + W2 (${fmt(w2Input)}) = ${fmt(weekendReserve)}`;
+  if (weekendsOverT2) {
+    vd.style.background='var(--over-dim)'; vd.style.borderColor='var(--over)'; vt.style.color='var(--over)';
+    vt.textContent='🚨 Over your hard limit — no safety net left';
+    vb.textContent=`${weekendStr} exceeds your hard limit by ${fmt(weekendReserve-m.t2Remain)}. Only go ahead if truly unavoidable.`;
+  } else if (weekendInBuffer) {
+    vd.style.background='var(--over-dim)'; vd.style.borderColor='var(--over)'; vt.style.color='var(--over)';
+    vt.textContent='🚨 Weekends exceed your target — into the buffer';
+    vb.textContent=`${weekendStr} is ${fmt(-weekdayPool)} over T1. Using safety net. ${fmt(bufferLeft)} cushion remaining.`;
+  } else if (displayDaily < m.dailyT1 * 0.4) {
+    vd.style.background='var(--t2-dim)'; vd.style.borderColor='var(--t2)'; vt.style.color='var(--t2)';
+    vt.textContent='⚠ Weekdays will be tight';
+    vb.textContent=`${fmt(displayDaily)}/day weekdays vs usual ${fmt(m.dailyT1)}/day. Buffer intact: ${fmt(bufferLeft)}.`;
+  } else {
+    vd.style.background='var(--t1-dim)'; vd.style.borderColor='var(--t1)'; vt.style.color='var(--t1)';
+    vt.textContent='✓ Plan looks good';
+    const savingNote = `Projected saving: ${fmt(finalSaving)} · ${fmt(bufferLeft)} buffer intact.`;
+    vb.textContent = w1only
+      ? `After ${weekendStr}, ${fmt(avgDailyAfterW1)}/day for everything else. ${savingNote}`
+      : `Weekday rate ${fmt(weekdayDaily)}/day vs usual ${fmt(m.dailyT1)}/day. ${savingNote}`;
+  }
+}
+
+// ── Expense actions ──────────────────────────────────────────────────────
+function addExpense() {
+  const desc = document.getElementById('exp-desc').value.trim();
+  const cat  = document.getElementById('exp-cat').value;
+  const amt  = parseFloat(document.getElementById('exp-amt').value);
+  const ref  = document.getElementById('exp-ref').value.trim();
+  if (!amt || amt <= 0) { alert('Enter a valid amount'); return; }
+  state.expenses.push({ id: Date.now(), date: todayStr(), description: desc, category: cat, amount: amt, ref });
+  save();
+  document.getElementById('exp-desc').value = '';
+  document.getElementById('exp-cat').value = '';
+  document.getElementById('exp-amt').value = '';
+  document.getElementById('exp-ref').value = '';
+  render();
+}
+
+function delExp(id) { state.expenses = state.expenses.filter(e => e.id !== id); save(); render(); }
+
+let editingExpId = null;
+function openEditExpModal(id) {
+  const e = state.expenses.find(x => x.id === id);
+  if (!e) return;
+  editingExpId = id;
+  document.getElementById('edit-exp-desc').value = e.description || '';
+  document.getElementById('edit-exp-cat').value = e.category || '';
+  document.getElementById('edit-exp-amt').value = e.amount || '';
+  document.getElementById('edit-exp-ref').value = e.ref || '';
+  document.getElementById('edit-exp-modal').classList.remove('hidden');
+}
+function closeEditExpModal() {
+  document.getElementById('edit-exp-modal').classList.add('hidden');
+  editingExpId = null;
+}
+function saveEditExp() {
+  const amt = parseFloat(document.getElementById('edit-exp-amt').value);
+  if (!amt || amt <= 0) { alert('Enter a valid amount'); return; }
+  const idx = state.expenses.findIndex(x => x.id === editingExpId);
+  if (idx === -1) return;
+  state.expenses[idx] = {
+    ...state.expenses[idx],
+    description: document.getElementById('edit-exp-desc').value.trim(),
+    category: document.getElementById('edit-exp-cat').value,
+    amount: amt,
+    ref: document.getElementById('edit-exp-ref').value.trim()
+  };
+  save(); render(); closeEditExpModal();
+}
+function deleteEditExp() {
+  if (!confirm('Delete this expense?')) return;
+  delExp(editingExpId);
+  closeEditExpModal();
+}
+function clearExpenses() { if (!confirm('Clear all expenses this fortnight?')) return; state.expenses = state.expenses.filter(e => !inFN(e.date)); save(); render(); }
+function resetAll() { if (!confirm('Reset everything?')) return; localStorage.removeItem('bgt2'); state = {...DEF}; save(); render(); }
+
+// ── Settings listeners ───────────────────────────────────────────────────
+document.getElementById('set-t1').addEventListener('input', function() {
+  const v = parseFloat(this.value); if (v > 0 && v <= state.t2) { state.t1 = v; save(); render(); }
+});
+document.getElementById('set-t2').addEventListener('input', function() {
+  const v = parseFloat(this.value); if (v > 0 && v >= state.t1) { state.t2 = v; save(); render(); }
+});
+document.getElementById('set-committed').addEventListener('input', function() {
+  const v = parseFloat(this.value) || 0; state.committed = Math.max(0, v); save(); render();
+});
+document.getElementById('set-start').addEventListener('input', function() {
+  if (this.value) { state.startDate = this.value; save(); render(); }
+});
+document.getElementById('sim-amount').addEventListener('input', updateSim);
+document.getElementById('wk-w1').addEventListener('input', updateWeekend);
+document.getElementById('wk-w2').addEventListener('input', updateWeekend);
+
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  el.classList.add('active');
+  render();
+}
+
+// ── Close modals on overlay tap ──────────────────────────────────────────
+document.getElementById('rollover-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeRolloverModal();
+});
+document.getElementById('shortcut-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeShortcutModal();
+});
+document.getElementById('edit-exp-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeEditExpModal();
+});
+
+// ── Init ─────────────────────────────────────────────────────────────────
+render();
+
+// Check for stale fortnight on load — auto-prompt if > 1 day over
+if (isFNStale()) {
+  const { start } = getFN();
+  const today = new Date(); today.setHours(0,0,0,0);
+  const daysOver = daysBetween(start, today) - 13;
+  if (daysOver >= 1) setTimeout(showRolloverModal, 800);
+}
+
+// ── Service Worker (inline, for PWA offline support) ─────────────────────
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'budget-v2';
+    const FONTS = [
+      'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap'
+    ];
+    self.addEventListener('install', e => {
+      e.waitUntil(
+        caches.open(CACHE).then(c => c.addAll(FONTS).catch(() => {}))
+      );
+      self.skipWaiting();
+    });
+    self.addEventListener('activate', e => {
+      e.waitUntil(caches.keys().then(keys =>
+        Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+      ));
+      self.clients.claim();
+    });
+    self.addEventListener('fetch', e => {
+      // Cache-first for fonts, network-first for everything else
+      if (e.request.url.includes('fonts.')) {
+        e.respondWith(
+          caches.match(e.request).then(r => r || fetch(e.request).then(res => {
+            caches.open(CACHE).then(c => c.put(e.request, res.clone()));
+            return res;
+          }))
+        );
+      } else {
+        e.respondWith(
+          fetch(e.request).catch(() => caches.match(e.request))
+        );
+      }
+    });
+  `;
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(() => {});
+}
+</script>
+</body>
+</html>
